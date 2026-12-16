@@ -37,6 +37,9 @@ const vars = [
   ['OPENAI_MODEL', env.OPENAI_MODEL || 'gpt-5-mini', 'plaintext'],
   ['SUPABASE_URL', env.SUPABASE_URL || env.VITE_SUPABASE_URL, 'plaintext'],
   ['SUPABASE_SERVICE_ROLE_KEY', env.SUPABASE_SERVICE_ROLE_KEY, 'secret'],
+  // The office database: where the receipts are.
+  ['OLD_SUPABASE_URL', env.OLD_SUPABASE_URL, 'plaintext'],
+  ['OLD_SUPABASE_SERVICE_ROLE_KEY', env.OLD_SUPABASE_SERVICE_ROLE_KEY, 'secret'],
   ['APP_SHARED_KEY', env.APP_SHARED_KEY, 'secret'],
   ['EXPO_PUBLIC_APP_KEY', env.EXPO_PUBLIC_APP_KEY, 'plaintext'],
 ];

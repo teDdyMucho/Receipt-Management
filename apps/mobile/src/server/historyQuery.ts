@@ -12,6 +12,7 @@ export interface HistoryFilters {
   person: string | null;
 }
 
+const NAMED = RECEIPT_TYPES.map((t) => t.value as string);
 const MAX_SEARCH = 80;
 const MAX_WORDS = 6;
 
@@ -31,17 +32,18 @@ export function asDate(word: string): string | null {
 function wordCondition(word: string): string {
   const pattern = `"*${safe(word)}*"`;
   const fields = ['total', 'work_order', 'tenant_address', 'user', 'type_other'].map((field) => `${field}.ilike.${pattern}`);
+  // For "Other" the office keeps the label in `type` itself ("Office", "Pest control").
+  fields.push(`and(type.not.in.(${NAMED.join(',')}),type.ilike.${pattern})`);
   const date = asDate(word);
   if (date) fields.push(`receipt_date.eq.${date}`);
   return `or(${fields.join(',')})`;
 }
 
 function typeCondition(type: string | null): string | null {
-  const named = RECEIPT_TYPES.map((t) => t.value as string);
   if (!type || type === 'all') return null;
   // "Other" is anything but the three named types.
-  if (type === 'other') return `or(type.is.null,type.not.in.(${named.join(',')}))`;
-  if (!named.includes(type)) throw new HttpError('That type does not exist.', 400, 'bad_type');
+  if (type === 'other') return `or(type.is.null,type.not.in.(${NAMED.join(',')}))`;
+  if (!NAMED.includes(type)) throw new HttpError('That type does not exist.', 400, 'bad_type');
   return `type.eq.${type}`;
 }
 

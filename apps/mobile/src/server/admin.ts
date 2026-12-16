@@ -1,9 +1,20 @@
 import { HttpError } from './http';
 import { fetchRetry } from './net';
-import { isServiceRoleKey } from './saveReceipt';
 
-// SERVER ONLY. Talks to Supabase with the service-role key. Sign in, PINs and
-// reading other people's receipts all need it; there is no anon fallback here.
+// SERVER ONLY. The app's own Supabase project: link accounts and PINs, staff, the
+// audit log, and a safety copy of deleted receipts. The receipts themselves are in
+// the office database (office.ts).
+
+/** True only for a real service-role key. The anon key pasted into the wrong line is not one. */
+function isServiceRoleKey(key: string): boolean {
+  if (key.startsWith('sb_secret_')) return true;
+  try {
+    const payload = JSON.parse(atob((key.split('.')[1] ?? '').replace(/-/g, '+').replace(/_/g, '/'))) as { role?: string };
+    return payload.role === 'service_role';
+  } catch {
+    return false;
+  }
+}
 
 function config() {
   const url = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
@@ -14,12 +25,8 @@ function config() {
   return { url, key };
 }
 
-export function supabaseUrl(): string {
-  return config().url;
-}
-
 /** One call to Supabase (REST, RPC or Storage). `path` starts with /rest/v1 or /storage/v1. */
-export async function supabase(path: string, init: { method?: string; body?: unknown; prefer?: string } = {}): Promise<Response> {
+export async function supabase(path: string, init: { method?: string; body?: unknown; prefer?: string; upsert?: boolean } = {}): Promise<Response> {
   const { url, key } = config();
   const res = await fetchRetry(`${url}${path}`, {
     method: init.method ?? 'GET',
@@ -28,6 +35,7 @@ export async function supabase(path: string, init: { method?: string; body?: unk
       Authorization: `Bearer ${key}`,
       ...(init.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       ...(init.prefer ? { Prefer: init.prefer } : {}),
+      ...(init.upsert ? { 'x-upsert': 'true' } : {}),
     },
     body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
   });

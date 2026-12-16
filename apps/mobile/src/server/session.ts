@@ -34,7 +34,8 @@ function fromBase64Url(text: string): Uint8Array {
   return Uint8Array.from(binary, (c) => c.charCodeAt(0));
 }
 
-async function signature(data: string): Promise<string> {
+/** A signature only this server can make, for session tokens and file links. */
+export async function sign(data: string): Promise<string> {
   // SESSION_SECRET is optional; without it the key is derived from the service-role key,
   // which only the server holds.
   const secret = process.env.SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
@@ -59,7 +60,7 @@ export async function issueToken(user: SessionUser): Promise<string> {
     e: Math.floor(Date.now() / 1000) + TOKEN_DAYS * 24 * 60 * 60,
   };
   const body = toBase64Url(encoder.encode(JSON.stringify(payload)));
-  return `${body}.${await signature(body)}`;
+  return `${body}.${await sign(body)}`;
 }
 
 export async function readSession(request: Request): Promise<SessionUser | null> {
@@ -68,7 +69,7 @@ export async function readSession(request: Request): Promise<SessionUser | null>
   if (!token) return null;
   const [body, sig, extra] = token.split('.');
   if (!body || !sig || extra !== undefined) return null;
-  if (!safeEqual(sig, await signature(body))) return null;
+  if (!safeEqual(sig, await sign(body))) return null;
   try {
     const payload = JSON.parse(new TextDecoder().decode(fromBase64Url(body))) as Payload;
     if (!payload.n || typeof payload.e !== 'number' || payload.e * 1000 < Date.now()) return null;
