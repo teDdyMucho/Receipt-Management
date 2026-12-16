@@ -12,18 +12,28 @@
     "preview": {
       "distribution": "internal",
       "environment": "preview",
-      "env": { "EXPO_PUBLIC_DEFAULT_SERVER_URL": "https://lionrock-receipts.expo.app" },
-      "android": { "buildType": "apk" }
+      "env": {
+        "EXPO_PUBLIC_DEFAULT_SERVER_URL": "https://lionrock-receipts.expo.app"
+      },
+      "android": {
+        "buildType": "apk"
+      },
+      "channel": "preview"
     },
     "production": {
       "autoIncrement": true,
       "environment": "production",
-      "env": { "EXPO_PUBLIC_DEFAULT_SERVER_URL": "https://lionrock-receipts.expo.app" }
+      "env": {
+        "EXPO_PUBLIC_DEFAULT_SERVER_URL": "https://lionrock-receipts.expo.app"
+      },
+      "channel": "production"
     }
   },
   "submit": {
     "production": {
-      "ios": { "ascAppId": "6835492954" }
+      "ios": {
+        "ascAppId": "6835492954"
+      }
     }
   }
 }

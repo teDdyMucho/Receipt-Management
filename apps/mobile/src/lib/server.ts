@@ -7,6 +7,8 @@ import { API_BASE_URL, loadIdentity } from './identity';
 // In a browser an empty address is fine: the page and the server share an origin.
 
 const KEY = 'server_url';
+/** The live server. In the code, not only in eas.json: an over-the-air update does not get the build's settings. */
+const HOSTED = 'https://lionrock-receipts.expo.app';
 
 /** Headers for every call to our server. The app key is public by design (see src/server/guard.ts). */
 export const SERVER_HEADERS: Record<string, string> = {
@@ -31,7 +33,7 @@ export async function getServerBase(): Promise<string> {
   // An address saved earlier in Settings must not send them somewhere else.
   if (Platform.OS === 'web') return '';
   // EXPO_PUBLIC_DEFAULT_SERVER_URL is set when building a test APK that talks to a computer on the same Wi-Fi.
-  return (await getSetting(KEY)) || process.env.EXPO_PUBLIC_DEFAULT_SERVER_URL || API_BASE_URL;
+  return (await getSetting(KEY)) || process.env.EXPO_PUBLIC_DEFAULT_SERVER_URL || API_BASE_URL || HOSTED;
 }
 
 export async function setServerBase(input: string): Promise<string> {

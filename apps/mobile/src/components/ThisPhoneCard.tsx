@@ -1,8 +1,9 @@
 import { useFocusEffect } from 'expo-router';
+import * as Updates from 'expo-updates';
 import React, { useCallback, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { listEvents } from '../lib/db';
-import { showMessage } from '../lib/dialog';
+import { confirm, showMessage } from '../lib/dialog';
 import { formatBytes, shareTextFile, storageUsedBytes } from '../lib/files';
 import { APP_VERSION, getDeviceId } from '../lib/identity';
 import { useSession } from '../lib/session';
@@ -15,6 +16,7 @@ export function ThisPhoneCard() {
   const { identity, receipts } = useSession();
   const [storage, setStorage] = useState(0);
   const [deviceId, setDeviceId] = useState('');
+  const [checking, setChecking] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -24,6 +26,28 @@ export function ThisPhoneCard() {
       })();
     }, []),
   );
+
+  // Small fixes arrive by themselves the next time the app opens; this gets them right away.
+  const checkForUpdate = async () => {
+    if (!Updates.isEnabled) {
+      showMessage('Updates', Platform.OS === 'web' ? 'Refresh the page to get the newest version.' : 'Updates are not available in this build.');
+      return;
+    }
+    setChecking(true);
+    try {
+      if (!(await Updates.checkForUpdateAsync()).isAvailable) {
+        showMessage('You are up to date', `Version ${APP_VERSION}`);
+        return;
+      }
+      await Updates.fetchUpdateAsync();
+      const now = await confirm({ title: 'Update ready', message: 'The app will restart to use the new version.', confirmLabel: 'Restart now', icon: 'cloud-download-outline' });
+      if (now) await Updates.reloadAsync();
+    } catch {
+      showMessage('Could not check for updates', 'Check your connection and try again.');
+    } finally {
+      setChecking(false);
+    }
+  };
 
   const sendDiagnostics = async () => {
     const waiting = receipts.filter((r) => r.sync_status !== 'synced').length;
@@ -53,7 +77,8 @@ export function ThisPhoneCard() {
           label="Check for updates"
           icon="cloud-download-outline"
           variant="secondary"
-          onPress={() => showMessage('Updates', 'Update checks work in the installed store build.')}
+          busy={checking}
+          onPress={() => void checkForUpdate()}
         />
         <Button label="Send diagnostics" icon="share-outline" variant="secondary" onPress={() => void sendDiagnostics()} />
       </Card>

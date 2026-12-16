@@ -4,8 +4,12 @@ import type { ExpoConfig } from 'expo/config';
 const config: ExpoConfig = {
   name: 'Lionrock',
   slug: 'lionrock-receipts',
-  // 2.0.0: the version with PIN sign in, cloud history, staff accounts and the audit log.
-  version: '2.0.0',
+  // 2.1.0: search, user filter and all the old receipts in History; updates over the air.
+  // Raise this whenever a package with native code is added or changed: updates only go
+  // to builds with the same version (runtimeVersion below).
+  version: '2.1.0',
+  runtimeVersion: { policy: 'appVersion' },
+  updates: { url: 'https://u.expo.dev/46ea388b-f184-4e68-9445-80db13df9941' },
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'light',
@@ -50,7 +54,7 @@ const config: ExpoConfig = {
   ],
   extra: {
     apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? '',
-    appVersion: '2.0.0',
+    appVersion: '2.1.0',
     eas: { projectId: '46ea388b-f184-4e68-9445-80db13df9941' },
   },
 };
