@@ -100,6 +100,8 @@ export interface RemoteReceipt {
   type_other: string | null;
   details_confirmed: boolean | null;
   content_type: string | null;
+  /** Marked Done (archived) in the old system. */
+  done_status?: boolean | null;
 }
 
 export interface Person {
@@ -108,8 +110,37 @@ export interface Person {
   profile_image: string | null;
 }
 
-export const listRemoteReceipts = (person?: string | null) =>
-  call<{ receipts: RemoteReceipt[]; people: Person[] }>(`/api/receipts/list${person ? `?person=${encodeURIComponent(person)}` : ''}`, { signedIn: true });
+export interface HistoryPage {
+  receipts: RemoteReceipt[];
+  total: number | null;
+  next: string | null;
+}
+
+export interface HistoryFilters {
+  type: string;
+  search: string;
+  /** A person's key from listHistoryPeople, or null for everyone. */
+  person: string | null;
+}
+
+/** One page of History, newest first. `cursor` is the `next` of the page before. */
+export const listHistory = ({ type, search, person }: HistoryFilters, cursor?: string | null) => {
+  const query = [`type=${type}`];
+  if (search) query.push(`search=${encodeURIComponent(search)}`);
+  if (person) query.push(`person=${encodeURIComponent(person)}`);
+  if (cursor) query.push(`cursor=${encodeURIComponent(cursor)}`);
+  return call<HistoryPage>(`/api/receipts/history?${query.join('&')}`, { signedIn: true });
+};
+
+export interface HistoryPerson {
+  key: string;
+  name: string;
+  receipts: number;
+}
+
+/** Staff only: everyone who has receipts. */
+export const listHistoryPeople = () =>
+  call<{ people: HistoryPerson[] }>('/api/receipts/people', { signedIn: true });
 
 /** Staff and admins: correct the details of any receipt. */
 export const updateRemoteReceipt = (id: string, details: ReceiptDetails) =>

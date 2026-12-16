@@ -93,8 +93,9 @@ export function RemoteReceiptCard({ receipt, showPerson, canEdit, canDelete, onC
           </Text>
         ))}
         <Text style={styles.small} numberOfLines={1}>
-          {formatCreatedAt(receipt.created_at)}
+          {receipt.created_at ? formatCreatedAt(receipt.created_at) : 'No upload date'}
           {receipt.details_confirmed === false ? '  ·  Needs details' : ''}
+          {receipt.done_status ? '  ·  Done' : ''}
         </Text>
       </Pressable>
       <View style={styles.actions}>

@@ -15,6 +15,7 @@ interface ReceiptRow {
   type: string | null;
   type_other: string | null;
   deleted_at: string | null;
+  platform: string | null;
 }
 
 export interface AuditEntry {
@@ -76,7 +77,7 @@ export function auditUpload(user: SessionUser, receiptId: string, details: Parti
 
 async function findReceipt(id: unknown): Promise<ReceiptRow> {
   if (typeof id !== 'string' || !/^[0-9a-f-]{1,40}$/i.test(id)) throw new HttpError('Receipt not found.', 404, 'not_found');
-  const receipt = (await rows<ReceiptRow>(`/rest/v1/receipt?id=${eq(id)}&select=id,user,receipt_date,total,work_order,tenant_address,type,type_other,deleted_at`))[0];
+  const receipt = (await rows<ReceiptRow>(`/rest/v1/receipt?id=${eq(id)}&select=id,user,receipt_date,total,work_order,tenant_address,type,type_other,deleted_at,platform`))[0];
   if (!receipt || receipt.deleted_at) throw new HttpError('Receipt not found.', 404, 'not_found');
   return receipt;
 }
@@ -122,7 +123,8 @@ export async function updateReceipt(user: SessionUser, id: unknown, input: Parti
 /** A link name may delete its own receipts; staff may delete any. The receipt disappears from the app. */
 export async function deleteReceipt(user: SessionUser, id: unknown) {
   const receipt = await findReceipt(id);
-  if (user.kind !== 'staff' && receipt.user !== user.name) throw new HttpError('Receipt not found.', 404, 'not_found');
+  // A receipt copied from the old system belongs to the office, not to whoever uses the name now.
+  if (user.kind !== 'staff' && (receipt.user !== user.name || receipt.platform === 'old-system')) throw new HttpError('Receipt not found.', 404, 'not_found');
   await patchReceipt(receipt.id, { deleted_at: new Date().toISOString(), deleted_by: user.name });
   await logAudit(user, 'delete', { id: receipt.id, owner: receipt.user, summary: describe(receipt) });
   return { ok: true };

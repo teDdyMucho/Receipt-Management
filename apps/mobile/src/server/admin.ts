@@ -1,4 +1,5 @@
 import { HttpError } from './http';
+import { fetchRetry } from './net';
 import { isServiceRoleKey } from './saveReceipt';
 
 // SERVER ONLY. Talks to Supabase with the service-role key. Sign in, PINs and
@@ -20,7 +21,7 @@ export function supabaseUrl(): string {
 /** One call to Supabase (REST, RPC or Storage). `path` starts with /rest/v1 or /storage/v1. */
 export async function supabase(path: string, init: { method?: string; body?: unknown; prefer?: string } = {}): Promise<Response> {
   const { url, key } = config();
-  const res = await fetch(`${url}${path}`, {
+  const res = await fetchRetry(`${url}${path}`, {
     method: init.method ?? 'GET',
     headers: {
       apikey: key,
